@@ -1,0 +1,7 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Laboratorio — Smart Open Day</title><link rel="stylesheet" href="/css/style.css"></head><body><div id="nav"></div><main id="app"><div id="box"><p>Caricamento…</p></div><p></p><a class="btn" href="/laboratori.html" style="text-decoration:none;display:inline-block">Tutti i laboratori</a>
+</main><script src="/js/app.js"></script><script>nav();
+const slug=new URLSearchParams(location.search).get('s');
+(async()=>{try{const s=await api('/api/state');const l=s.labs.find(x=>x.slug===slug);if(!l){$('#box').innerHTML='<h1>Laboratorio non trovato</h1>';return}
+const t=await ensureToken();const v=await api('/api/visit',{method:'POST',body:{token:t,lab:slug}});
+$('#box').innerHTML=`<h1>${esc(l.name)}</h1><p>${labPill(l)} &nbsp; ${esc(l.room)}</p><div class="card"><h3>Cosa si studia</h3><p>${esc(l.description)}</p><h3>Cosa puoi fare oggi</h3><p>${esc(l.activities)}</p><h3>Progetti degli studenti</h3><p>${esc(l.projects)}</p></div><p><b>Laboratori visitati: ${v.seen.length} di ${s.labs.length}</b></p>`}catch(e){$('#box').innerHTML='<p class="err">'+esc(e.message)+'</p>'}})();
+</script></body></html>
