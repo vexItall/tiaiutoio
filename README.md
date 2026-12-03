@@ -25,9 +25,15 @@ La pagina carica dal web Google Fonts e le librerie jsQR e qrcode-generator tram
 - Ricerca dei laboratori e filtri per disponibilità o preferiti.
 - Preferiti salvati nel browser.
 - Informazioni generali per l’accoglienza, da adattare alla scuola.
-- Check-in, mappa, challenge QR, feedback e pannello staff già presenti nella demo.
+- Mappa schematica a quattro piani, con corridoio a U e aule numerate come segnaposto.
+- Richiesta facoltativa della posizione del dispositivo con indicazione dell’accuratezza GPS.
+- Check-in, challenge QR, feedback e pannello staff già presenti nella demo.
 
 Queste interazioni servono a esplorare l’esperienza. I dati restano nel browser corrente e non vengono sincronizzati con altri visitatori o dispositivi.
+
+La mappa assegna per ora un laboratorio dimostrativo a ciascun piano nell’ordine Informatica, Fisica, Chimica e Telecomunicazioni; associazioni, numero e posizione delle aule vanno confermati. Le etichette delle aule e il disegno del corridoio sono schematici e non in scala.
+
+La posizione è richiesta solo dopo aver premuto “Rileva posizione”. Il browser non fornisce in genere la precisione necessaria per distinguere ambienti interni e non identifica il piano. La demo non salva né invia coordinate. Per stimare il lato del corridoio servono coordinate e orientamento della pianta per ogni piano; finché non vengono configurati in `js/data.js`, la pagina mostra accuratezza e limiti senza collocare l’utente sulla mappa. La soglia di 8 metri è un filtro prudenziale del prototipo, non una garanzia di precisione.
 
 ## Documento di progetto
 

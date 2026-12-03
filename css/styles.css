@@ -195,35 +195,50 @@ nav button[aria-current="true"]{
   background:var(--ok);
   transition:width .3s
 }
-svg.map{
+.floor-map{
   width:100%;
   height:auto;
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:14px
+  border-radius:14px;
+  margin:12px 0
 }
-svg .room{
-  stroke:var(--ink);
-  stroke-width:1.5;
-  cursor:pointer
+.corridor{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:16;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.75
 }
-svg text{
+.floor-map text{
   font-family:inherit;
-  font-size:11px;
-  fill:#fff;
+  font-size:13px;
+  fill:var(--ink);
   pointer-events:none;
   font-weight:600
 }
-.free{
-  fill:var(--ok)
+.classroom-mark line{
+  stroke:var(--mute);
+  stroke-width:4;
+  stroke-linecap:round
 }
-.occ{
-  fill:var(--busy)
+.classroom-mark text{
+  font-size:12px;
+  fill:var(--mute)
 }
-.hall{
-  fill:var(--line);
-  stroke:none;
-  cursor:default
+.floor-map .corridor-label{
+  fill:var(--mute);
+  font-size:14px
+}
+.device-marker-halo{
+  fill:var(--accent);
+  opacity:.22
+}
+.device-marker{
+  fill:var(--accent);
+  stroke:var(--surface);
+  stroke-width:3
 }
 .stars button{
   font-size:1.4rem;
@@ -243,8 +258,6 @@ svg text{
 .lab-description,.detail-description{margin-top:4px}
 .feedback-text{margin:8px 0}
 .map-intro,.challenge-intro{margin:6px 0 14px}
-.map-hall-label{fill:var(--mute)}
-.map-info{margin-top:12px}
 .lab-status.is-free{background:var(--ok)}
 .lab-status.is-busy{background:var(--busy)}
 .progress{margin-top:8px}
@@ -284,6 +297,23 @@ svg text{
 .empty-state{color:var(--mute)}
 .practical-info p+p{margin-top:12px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.floor-summary{margin-top:12px}
+.floor-count{background:var(--accent);color:var(--on-accent)}
+.floor-lab{margin-top:10px}
+.map-legend{display:flex;flex-wrap:wrap;gap:12px;margin:0 4px 12px;color:var(--mute);font-size:.85rem}
+.map-legend span{display:inline-flex;align-items:center;gap:6px}
+.map-legend i{display:inline-block;width:25px;height:4px;border-radius:4px}
+.legend-corridor{background:var(--accent)}
+.legend-classroom{background:var(--mute)}
+.positioning-card{margin-top:4px}
+.positioning-card .row{align-items:flex-start}
+.positioning-copy{margin-top:4px;max-width:36ch}
+.locate-button{flex:0 0 auto}
+.location-status{margin-top:12px;padding:10px;border-radius:10px;background:var(--line);font-size:.9rem}
+.location-status:empty{display:none}
+.location-status.warning{background:#FFF0CC;color:#483500}
+.location-status.success{background:#DDF5EA;color:#06482C}
+.location-footnote,.map-footnote{margin:8px 2px 14px}
 @media (prefers-reduced-motion:reduce){
   *{
     transition:none!important

@@ -1,14 +1,18 @@
+const STORAGE_KEY='smart-open-day-v2';
 let S;
-try{S=JSON.parse(localStorage.getItem('sod')||'null')}catch(e){S=null}
+try{S=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch(e){S=null}
 S=Object.assign({},FRESH,S||{});
 S.favorites=Array.isArray(S.favorites)?S.favorites:[];
 S.selectedGroup=S.groups.some(g=>g.n===S.selectedGroup)?S.selectedGroup:S.groups[0]?.n;
-function save(){try{localStorage.setItem('sod',JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 const labName=id=>(LABS.find(l=>l.id===id)||{}).n||'';
 let rating=0;
 let labQuery='';
 let labFilter='all';
+let selectedFloorId=FLOORS[0].id;
+let mapMarker=null;
+let locationNotice={kind:'info',text:'Seleziona un piano e usa il pulsante per provare la geolocalizzazione.'};
 
 function renderLabCards(){
  const q=labQuery.trim().toLocaleLowerCase('it');
@@ -61,15 +65,128 @@ function home(){
  $('fbs').onclick=()=>{if(!rating){toast('Scegli un voto da 1 a 5.');return}S.feedback.push({r:rating,t:$('fbt').value.trim()});rating=0;save();home();toast('Grazie per il tuo feedback!')};
 }
 
-function map(){
- const rooms=LABS.map(l=>`<g><rect class="room ${S.busy[l.id]?'occ':'free'}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="8" data-l="${l.id}" tabindex="0" role="button" aria-label="${l.n}: ${S.busy[l.id]?'occupato':'libero'}"/><text x="${l.x+l.w/2}" y="${l.y+l.h/2}" text-anchor="middle">${l.n}</text></g>`).join('');
- $('v-map').innerHTML=`<h1>Mappa</h1><p class="mute map-intro">Tocca un ambiente per i dettagli. Verde: libero. Rosso: occupato.</p>
- <svg class="map" viewBox="0 0 450 270" role="img" aria-label="Pianta della scuola"><rect class="hall" x="10" y="108" width="430" height="54" rx="6"/><text class="map-hall-label" x="225" y="139" text-anchor="middle">Corridoio principale</text>${rooms}</svg>
- <div id="info" class="card map-info"><p class="mute">Nessun ambiente selezionato.</p></div>`;
- const show=id=>{const l=LABS.find(x=>x.id===id);$('info').innerHTML=`<div class="row"><strong>${l.n}</strong><span class="pill lab-status ${S.busy[id]?'is-busy':'is-free'}">${S.busy[id]?'Occupato':'Libero'}</span></div><p class="detail-description">${l.d}</p>`};
- const svg=$('v-map').querySelector('svg');
- svg.onclick=e=>{if(e.target.dataset.l)show(e.target.dataset.l)};
- svg.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.l){e.preventDefault();show(e.target.dataset.l)}};
+function renderFloorDiagram(floor,marker=null){
+ const sideCount=Math.min(10,Math.floor(floor.classrooms/2));
+ const bottomCount=floor.classrooms-sideCount*2;
+ const leftRooms=Array.from({length:sideCount},(_,i)=>({number:i+1,side:'left',y:82+i*39}));
+ const rightRooms=Array.from({length:sideCount},(_,i)=>({number:sideCount+i+1,side:'right',y:82+i*39}));
+ const bottomRooms=Array.from({length:bottomCount},(_,i)=>({number:sideCount*2+i+1,side:'bottom',x:190+(bottomCount===1?0:i*390/(bottomCount-1))}));
+ const rooms=[...leftRooms,...rightRooms].map(room=>{
+  const left=room.side==='left';
+  const x1=left?72:640,x2=left?120:688,labelX=left?64:696,anchor=left?'end':'start';
+  return `<g class="classroom-mark"><line x1="${x1}" y1="${room.y}" x2="${x2}" y2="${room.y}"/><text x="${labelX}" y="${room.y+4}" text-anchor="${anchor}">${String(room.number).padStart(2,'0')}</text></g>`;
+ }).join('')+bottomRooms.map(room=>`<g class="classroom-mark"><line x1="${room.x}" y1="475" x2="${room.x}" y2="520"/><text x="${room.x}" y="463" text-anchor="middle">${String(room.number).padStart(2,'0')}</text></g>`).join('');
+ const markerMarkup=marker?`<circle class="device-marker-halo" cx="${marker.x}" cy="${marker.y}" r="16"/><circle class="device-marker" cx="${marker.x}" cy="${marker.y}" r="7"/>`:'';
+ return `<svg class="floor-map" viewBox="0 0 760 590" role="img" aria-label="Schema indicativo del corridoio a U del ${floor.name}, con ${floor.classrooms} aule numerate come esempio"><path class="corridor" d="M120 60 V500 Q120 520 140 520 H620 Q640 520 640 500 V60"/><text class="corridor-label" x="380" y="555" text-anchor="middle">Corridoio · schema non in scala</text>${rooms}${markerMarkup}</svg>`;
+}
+
+function projectPosition(position,calibration){
+ const radius=6371000;
+ const lat0=calibration.anchor.lat*Math.PI/180;
+ const lat=position.coords.latitude*Math.PI/180;
+ const dLat=lat-lat0;
+ const dLon=(position.coords.longitude-calibration.anchor.lon)*Math.PI/180;
+ const east=radius*dLon*Math.cos((lat+lat0)/2);
+ const north=radius*dLat;
+ const bearing=calibration.northBearingDeg*Math.PI/180;
+ const scale=calibration.metersPerSvgUnit;
+ return {
+  x:calibration.anchorMap.x+(east*Math.cos(bearing)-north*Math.sin(bearing))/scale,
+  y:calibration.anchorMap.y+(-east*Math.sin(bearing)-north*Math.cos(bearing))/scale
+ };
+}
+
+function findNearestCorridor(point){
+ const points=[{x:120,y:60},{x:120,y:500},{x:140,y:520},{x:620,y:520},{x:640,y:500},{x:640,y:60}];
+ let best=null;
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y;
+  const lengthSquared=dx*dx+dy*dy;
+  const ratio=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared));
+  const nearest={x:a.x+ratio*dx,y:a.y+ratio*dy};
+  const distance=Math.hypot(point.x-nearest.x,point.y-nearest.y);
+  if(!best||distance<best.distance)best={nearest,distance,dx,dy};
+ }
+ return best;
+}
+
+function renderLocationNotice(){
+ const el=$('location-status');
+ if(!el)return;
+ el.className=`location-status ${locationNotice.kind}`;
+ el.textContent=locationNotice.text;
+}
+
+function locateVisitor(){
+ if(!navigator.geolocation){
+  locationNotice={kind:'warning',text:'Questo browser non offre la geolocalizzazione.'};
+  renderLocationNotice();
+  return;
+ }
+ const button=$('locate');
+ button.disabled=true;
+ mapMarker=null;
+ locationNotice={kind:'info',text:'Richiesta della posizione al dispositivo…'};
+ renderLocationNotice();
+ navigator.geolocation.getCurrentPosition(position=>{
+  button.disabled=false;
+  const accuracy=position.coords.accuracy;
+  if(accuracy>POSITION_ACCURACY_LIMIT_METERS){
+   locationNotice={kind:'warning',text:`Precisione GPS circa ${Math.round(accuracy)} m: è troppo bassa per distinguere in modo affidabile il lato del corridoio. Prova vicino a una finestra o usa la mappa manualmente.`};
+   map();
+   return;
+  }
+  const calibration=FLOOR_CALIBRATION[selectedFloorId];
+  if(!calibration||!calibration.anchor||!calibration.anchorMap||!calibration.metersPerSvgUnit||typeof calibration.northBearingDeg!=='number'){
+   locationNotice={kind:'warning',text:`Posizione acquisita con accuratezza di circa ${Math.round(accuracy)} m. Per collocarla sulla pianta e stimare il lato serve calibrare il piano con coordinate reali. Il GPS non identifica il piano.`};
+   map();
+   return;
+  }
+  const projected=projectPosition(position,calibration);
+  if(projected.x<20||projected.x>740||projected.y<20||projected.y>570){
+   locationNotice={kind:'warning',text:`Accuratezza GPS circa ${Math.round(accuracy)} m, ma la posizione risulta fuori dallo schema del piano selezionato.`};
+   map();
+   return;
+  }
+  const nearest=findNearestCorridor(projected);
+  const distanceMeters=nearest.distance*calibration.metersPerSvgUnit;
+  if(distanceMeters<=accuracy){
+   locationNotice={kind:'warning',text:`Accuratezza circa ${Math.round(accuracy)} m: il margine d’errore attraversa il corridoio, quindi non è possibile stabilire da quale lato ti trovi.`};
+   map();
+   return;
+  }
+  const side=Math.abs(nearest.dx)>Math.abs(nearest.dy)
+   ?(projected.x<nearest.nearest.x?'lato sinistro della mappa':'lato destro della mappa')
+   :(projected.y<nearest.nearest.y?'lato superiore della mappa':'lato inferiore della mappa');
+  locationNotice={kind:'success',text:`Stima: ${side}, a circa ${distanceMeters.toFixed(1)} m dal corridoio. Accuratezza GPS dichiarata: ${Math.round(accuracy)} m. È un’indicazione approssimativa.`};
+  mapMarker=projected;
+  map();
+ },error=>{
+  button.disabled=false;
+  const message=error.code===1?'Permesso posizione negato.':error.code===2?'Posizione non disponibile.':'Richiesta posizione scaduta.';
+  locationNotice={kind:'warning',text:`${message} Puoi comunque consultare la pianta scegliendo il piano.`};
+  renderLocationNotice();
+ },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+}
+
+function map(marker=null){
+ if(marker===null)marker=mapMarker;
+ const floor=FLOORS.find(item=>item.id===selectedFloorId)||FLOORS[0];
+ $('v-map').innerHTML=`<h1>Mappa della scuola</h1><p class="mute map-intro">Schema ispirato alla pianta indicata: corridoio a U e aule sui tre lati. Disegno indicativo, non in scala.</p>
+ <label class="field-label" for="floor-select">Piano da visualizzare</label><select id="floor-select">${FLOORS.map(item=>`<option value="${item.id}" ${item.id===floor.id?'selected':''}>${item.name}</option>`).join('')}</select>
+ <div class="card floor-summary"><div class="row"><strong>${floor.name}</strong><span class="pill floor-count">${floor.classrooms} aule · esempio</span></div><p class="floor-lab"><strong>Laboratorio:</strong> ${floor.lab}</p><p class="mute demo-caption">Associazione piano/laboratorio e numero esatto di aule da confermare con la scuola.</p></div>
+ ${renderFloorDiagram(floor,marker)}
+ <div class="map-legend"><span><i class="legend-corridor"></i>Corridoio</span><span><i class="legend-classroom"></i>Aula numerata come esempio</span></div>
+ <div class="card positioning-card"><div class="row"><div><strong>Posizione approssimativa</strong><p class="mute positioning-copy">Il piano va selezionato manualmente: il GPS non rileva il piano interno.</p></div><button class="primary locate-button" id="locate">Rileva posizione</button></div><div id="location-status" class="location-status" role="status" aria-live="polite"></div></div>
+ <p class="mute map-footnote">La stima del lato richiede una pianta calibrata con coordinate della scuola. Al chiuso il GPS può avere un errore superiore alla larghezza del corridoio.</p>`;
+ renderLocationNotice();
+ $('floor-select').onchange=e=>{
+  selectedFloorId=e.target.value;
+  mapMarker=null;
+  locationNotice={kind:'info',text:'Piano cambiato. Seleziona “Rileva posizione” per una nuova stima.'};
+  map();
+ };
+ $('locate').onclick=locateVisitor;
 }
 
 function sfida(){
