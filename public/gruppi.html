@@ -1,4 +1,0 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gruppi — Smart Open Day</title><link rel="stylesheet" href="/css/style.css"></head><body><div id="nav"></div><main id="app"><h1>Dove sono i gruppi</h1><p class="muted">Lo stato si aggiorna da solo quando gli organizzatori lo cambiano.</p><div id="list"></div>
-</main><script src="/js/app.js"></script><script>nav();
-live(async()=>{const s=await api('/api/state');$('#list').innerHTML=s.groups.map(g=>`<div class="card row"><div><h3>${esc(g.name)}</h3><span class="muted">${esc(g.guide)}</span></div><span class="pill s${g.status}">${esc(s.statuses[g.status])}</span></div>`).join('')});
-</script></body></html>
