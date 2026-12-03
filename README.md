@@ -10,6 +10,8 @@
 ├── js/
 │   ├── data.js      # dati dimostrativi di gruppi e laboratori
 │   └── app.js       # interazioni, schermate e stato della demo
+├── docs/
+│   └── CALIBRAZIONE_GPS.md # procedura per la stima del lato del corridoio
 └── README.md        # descrizione del progetto e istruzioni
 ```
 
@@ -24,16 +26,35 @@ La pagina carica dal web Google Fonts e le librerie jsQR e qrcode-generator tram
 - Scelta di un gruppo dimostrativo e visualizzazione del suo stato.
 - Ricerca dei laboratori e filtri per disponibilità o preferiti.
 - Preferiti salvati nel browser.
+- Percorso personale: aggiunta, riordino e completamento manuale delle tappe.
 - Informazioni generali per l’accoglienza, da adattare alla scuola.
-- Mappa schematica a quattro piani, con corridoio a U e aule numerate come segnaposto.
-- Richiesta facoltativa della posizione del dispositivo con indicazione dell’accuratezza GPS.
+- Mappa schematica di sei livelli, selezionabili manualmente, con corridoio a U e aule numerate come segnaposto.
+- Stima del lato del corridoio con GPS sul piano scelto, se la calibrazione del piano e l’accuratezza lo consentono.
+- Schede dei laboratori raggiungibili dai rispettivi QR, con descrizione, piano, orario e docenti.
 - Check-in, challenge QR, feedback e pannello staff già presenti nella demo.
 
 Queste interazioni servono a esplorare l’esperienza. I dati restano nel browser corrente e non vengono sincronizzati con altri visitatori o dispositivi.
 
-La mappa assegna per ora un laboratorio dimostrativo a ciascun piano nell’ordine Informatica, Fisica, Chimica e Telecomunicazioni; associazioni, numero e posizione delle aule vanno confermati. Le etichette delle aule e il disegno del corridoio sono schematici e non in scala.
+Il percorso personale è indipendente dagli orari ufficiali: permette di preparare una lista di laboratori, riordinarla e segnare le tappe completate. Si salva solo sul dispositivo corrente e non presume durate o spostamenti.
 
-La posizione è richiesta solo dopo aver premuto “Rileva posizione”. Il browser non fornisce in genere la precisione necessaria per distinguere ambienti interni e non identifica il piano. La demo non salva né invia coordinate. Per stimare il lato del corridoio servono coordinate e orientamento della pianta per ogni piano; finché non vengono configurati in `js/data.js`, la pagina mostra accuratezza e limiti senza collocare l’utente sulla mappa. La soglia di 8 metri è un filtro prudenziale del prototipo, non una garanzia di precisione.
+La mappa segue i sei livelli e le assegnazioni dei laboratori descritti dall’autore del progetto:
+
+| Livello | Laboratori indicati |
+| --- | --- |
+| Piano interrato | Energia |
+| Piano terra | Nessuno |
+| Primo piano | Informatica, Telecomunicazioni |
+| Secondo piano | Informatica 2, Disegno tecnico (TTRG/AutoCAD) |
+| Terzo piano | Fisica |
+| Quarto piano | Chimica, Domotica |
+
+Il piano terra mostra poche aule laterali; nel seminterrato il numero delle aule resta da verificare. Gli altri conteggi sono indicativi (28 aule di esempio) e rappresentano ambienti su entrambi i lati dei corridoi. La geometria precisa e l’esatta numerazione delle classi vanno aggiornate dopo aver ricevuto la planimetria più dettagliata. Il disegno non è in scala.
+
+Il visitatore seleziona manualmente il piano; la posizione live del dispositivo serve solo a stimare il lato del corridoio su quel piano. La geolocalizzazione del browser può combinare GPS/GNSS, Wi-Fi e rete cellulare secondo dispositivo e disponibilità; non usa direttamente le immagini satellitari o i dati interni di Google Maps. Per attivare la stima serve calibrare ciascun piano. L’area Staff include un modulo per acquisire un punto GPS sul posto, associarlo a coordinate della pianta e a una scala misurata, salvare la calibrazione sul dispositivo e generare il blocco da pubblicare in `js/data.js`. La procedura richiede HTTPS (o localhost) e la planimetria in scala. Finché questi riferimenti mancano, la pagina mostra accuratezza e limiti senza indovinare il lato. Se l’accuratezza è insufficiente o attraversa il corridoio, la pagina non restituisce una stima. La soglia di 8 metri è un filtro prudenziale, non una garanzia di precisione. La posizione del visitatore non viene salvata né inviata. Dettagli: [`docs/CALIBRAZIONE_GPS.md`](docs/CALIBRAZIONE_GPS.md).
+
+Un QR fisso collocato in un punto noto può identificare quel punto e il piano. Un QR che contiene solo il piano apre la mappa giusta, ma non calibra da solo il GPS né ne aumenta la precisione.
+
+I QR dei laboratori aprono una scheda con descrizione, piano, orario e docenti. I QR aggiuntivi dei piani aprono la mappa al livello corrispondente. Orari e nominativi sono inizialmente vuoti; i QR definitivi vanno generati dopo aver pubblicato la pagina, così i codici contengono l’indirizzo online corretto.
 
 ## Documento di progetto
 
@@ -45,7 +66,7 @@ Questo repository costituisce una **base progettuale da completare** quando sara
 
 Durante un Open Day organizzato in turni e percorsi, famiglie e studenti devono sapere dove presentarsi, quale tappa visitare e come comportarsi in caso di variazioni. Gli organizzatori, a loro volta, devono poter comunicare aggiornamenti e tenere sotto controllo lo svolgimento delle visite.
 
-Smart Open Day propone un portale web fruibile da smartphone, raggiungibile attraverso un QR code generale dell’evento. In una fase successiva si potranno aggiungere QR code specifici per le tappe. La prima versione del progetto privilegia programma, informazioni essenziali, percorso del gruppo e avvisi; funzioni come mappa interattiva, sfida a punti e dashboard potranno essere valutate in base ai dati e alle necessità effettive della scuola.
+Smart Open Day propone un portale web fruibile da smartphone, raggiungibile attraverso un QR code generale dell’evento. La demo genera anche un QR per ogni laboratorio, che apre la scheda informativa corrispondente. La prima versione del progetto privilegia programma, informazioni essenziali, percorso del gruppo e avvisi; le funzioni definitive saranno scelte in base ai dati e alle necessità effettive della scuola.
 
 ## Contesto e problema
 
