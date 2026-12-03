@@ -8,7 +8,7 @@ const LABS=[
  {id:'aula',n:'Aula magna',d:'Presentazione degli indirizzi e incontro con i docenti.',x:300,y:170,w:130,h:80}
 ];
 const FRESH={
- checkin:0,visitors:0,
+ checkin:0,visitors:0,selectedGroup:1,favorites:[],
  groups:[{n:1,s:'visita',lab:'inf',guide:'Giulia (4A)'},{n:2,s:'attesa',lab:'',guide:'Prof. Rossi'},{n:3,s:'aula',lab:'aula',guide:'Marco (5B)'},{n:4,s:'finita',lab:'',guide:'Sara (3C)'}],
  busy:{inf:true,aula:true},notice:'',visited:[],feedback:[],pass:false
 };

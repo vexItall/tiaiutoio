@@ -270,6 +270,20 @@ svg text{
 .qr-card{background:#fff;color:#000;text-align:center}
 .qr-code{width:130px;margin:0 auto}
 .staff-logout{margin-top:6px}
+.field-label{display:block;font-size:.88rem;font-weight:600;margin:0 0 6px}
+.group-card{margin-top:10px}
+.group-location{margin-top:12px;font-weight:600}
+.demo-caption{margin-top:10px}
+.lab-search{margin:0 0 10px}
+.filter-list{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+.filter-button{white-space:nowrap;padding:7px 12px}
+.filter-button.is-active{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lab-actions{display:flex;align-items:center;gap:6px}
+.favorite{font-size:1.35rem;line-height:1;padding:3px 7px;border:0;background:transparent;color:var(--mute)}
+.favorite.is-favorite{color:#D99500}
+.empty-state{color:var(--mute)}
+.practical-info p+p{margin-top:12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (prefers-reduced-motion:reduce){
   *{
     transition:none!important

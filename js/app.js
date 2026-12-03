@@ -1,13 +1,28 @@
 let S;
 try{S=JSON.parse(localStorage.getItem('sod')||'null')}catch(e){S=null}
 S=Object.assign({},FRESH,S||{});
+S.favorites=Array.isArray(S.favorites)?S.favorites:[];
+S.selectedGroup=S.groups.some(g=>g.n===S.selectedGroup)?S.selectedGroup:S.groups[0]?.n;
 function save(){try{localStorage.setItem('sod',JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 const labName=id=>(LABS.find(l=>l.id===id)||{}).n||'';
 let rating=0;
+let labQuery='';
+let labFilter='all';
+
+function renderLabCards(){
+ const q=labQuery.trim().toLocaleLowerCase('it');
+ const visible=LABS.filter(l=>{
+  const matchesText=!q||`${l.n} ${l.d}`.toLocaleLowerCase('it').includes(q);
+  const matchesFilter=labFilter==='all'||(labFilter==='free'&&!S.busy[l.id])||(labFilter==='favorites'&&S.favorites.includes(l.id));
+  return matchesText&&matchesFilter;
+ });
+ $('lab-results').innerHTML=visible.length?visible.map(l=>`<article class="card lab-card"><div class="row"><strong>${l.n}</strong><div class="lab-actions"><span class="pill lab-status ${S.busy[l.id]?'is-busy':'is-free'}">${S.busy[l.id]?'Occupato':'Libero'}</span><button class="favorite ${S.favorites.includes(l.id)?'is-favorite':''}" data-favorite="${l.id}" aria-label="${S.favorites.includes(l.id)?'Rimuovi dai':'Aggiungi ai'} preferiti" aria-pressed="${S.favorites.includes(l.id)}">${S.favorites.includes(l.id)?'★':'☆'}</button></div></div><p class="mute lab-description">${l.d}</p></article>`).join(''):'<div class="card empty-state">Nessun laboratorio corrisponde alla ricerca.</div>';
+}
 
 function home(){
  const total=S.visitors;
+ const group=S.groups.find(g=>g.n===S.selectedGroup)||S.groups[0];
  $('v-home').innerHTML=`
  <h1>Smart Open Day</h1>
  <p class="mute intro">Un unico portale per visitatori, studenti e organizzatori.</p>
@@ -15,16 +30,32 @@ function home(){
   <div class="row"><div><div class="big">${total}</div><p class="mute">visitatori presenti oggi</p></div>
   <button class="primary" id="ci" ${S.pass?'disabled':''}>${S.pass?'Check-in fatto':'Fai il check-in'}</button></div>
  </div>
- <h2>Dov’è il tuo gruppo?</h2>
- ${S.groups.map(g=>`<div class="card row"><div><strong>Gruppo ${g.n}</strong><p class="mute">${g.guide}${g.lab?' · '+labName(g.lab):''}</p></div><span class="pill s-${g.s}">${STATI[g.s]}</span></div>`).join('')}
- <h2>Laboratori</h2>
- ${LABS.map(l=>`<div class="card"><div class="row"><strong>${l.n}</strong><span class="pill lab-status ${S.busy[l.id]?'is-busy':'is-free'}">${S.busy[l.id]?'Occupato':'Libero'}</span></div><p class="mute lab-description">${l.d}</p></div>`).join('')}
+ <h2>Il tuo gruppo</h2>
+ <label class="field-label" for="group-select">Seleziona un gruppo dimostrativo</label>
+ <select id="group-select">${S.groups.map(g=>`<option value="${g.n}" ${g.n===group.n?'selected':''}>Gruppo ${g.n}</option>`).join('')}</select>
+ <div class="card group-card"><div class="row"><div><strong>Gruppo ${group.n}</strong><p class="mute lab-description">Accompagnatore: ${group.guide}</p></div><span class="pill s-${group.s}">${STATI[group.s]}</span></div><p class="group-location">Tappa dimostrativa: ${group.lab?labName(group.lab):'da definire'}</p><p class="mute demo-caption">Esempio: orari e percorso saranno inseriti quando disponibili.</p></div>
+ <h2>Esplora i laboratori</h2>
+ <label class="sr-only" for="lab-search">Cerca un laboratorio</label><input id="lab-search" class="lab-search" type="search" placeholder="Cerca per nome o attività">
+ <div class="filter-list" role="group" aria-label="Filtra i laboratori"><button class="filter-button ${labFilter==='all'?'is-active':''}" data-filter="all" aria-pressed="${labFilter==='all'}">Tutti</button><button class="filter-button ${labFilter==='free'?'is-active':''}" data-filter="free" aria-pressed="${labFilter==='free'}">Disponibili</button><button class="filter-button ${labFilter==='favorites'?'is-active':''}" data-filter="favorites" aria-pressed="${labFilter==='favorites'}">Preferiti (${S.favorites.length})</button></div>
+ <div id="lab-results" aria-live="polite"></div>
+ <h2>Informazioni utili</h2>
+ <div class="card practical-info"><p><strong>Prima di arrivare</strong><br>Consulta il programma ufficiale e gli eventuali avvisi della scuola.</p><p><strong>Punto di ritrovo</strong><br>Da definire con gli organizzatori.</p><p><strong>Serve aiuto?</strong><br>Rivolgiti allo staff presente all’ingresso.</p><p class="mute demo-caption">Queste indicazioni sono generiche e andranno adattate all’evento.</p></div>
  <h2>Com’è andata la visita?</h2>
  <div class="card">
   <div class="stars" id="stars" role="group" aria-label="Voto da 1 a 5">${[1,2,3,4,5].map(i=>`<button data-r="${i}" class="${i<=rating?'on':''}" aria-label="${i} stelle">★</button>`).join('')}</div>
   <textarea id="fbt" class="feedback-text" rows="3" placeholder="Scrivi un commento (facoltativo)"></textarea>
   <button class="primary" id="fbs">Invia feedback</button>
  </div>`;
+ renderLabCards();
+ $('lab-search').value=labQuery;
+ $('group-select').onchange=e=>{S.selectedGroup=Number(e.target.value);save();home()};
+ $('lab-search').oninput=e=>{labQuery=e.target.value;renderLabCards()};
+ $('v-home').onclick=e=>{
+  const filter=e.target.dataset.filter;
+  const favorite=e.target.dataset.favorite;
+  if(filter){labFilter=filter;home();return}
+  if(favorite){S.favorites=S.favorites.includes(favorite)?S.favorites.filter(id=>id!==favorite):[...S.favorites,favorite];save();home()}
+ };
  $('ci').onclick=()=>{S.visitors++;S.pass=true;save();home();toast('Check-in registrato. Benvenuto!')};
  $('stars').onclick=e=>{const r=e.target.dataset.r;if(r){rating=+r;[...$('stars').children].forEach((b,i)=>b.classList.toggle('on',i<rating))}};
  $('fbs').onclick=()=>{if(!rating){toast('Scegli un voto da 1 a 5.');return}S.feedback.push({r:rating,t:$('fbt').value.trim()});rating=0;save();home();toast('Grazie per il tuo feedback!')};

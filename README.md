@@ -19,6 +19,16 @@ Apri `index.html` in un browser per esplorare il prototipo. Non serve installare
 
 La pagina carica dal web Google Fonts e le librerie jsQR e qrcode-generator tramite CDN. Per visualizzare il prototipo e usare le funzioni QR è quindi necessaria una connessione internet. La fotocamera può richiedere HTTPS e il permesso del browser; in alternativa la demo offre l’inserimento manuale e il caricamento di una foto del QR.
 
+## Funzioni già esplorabili
+
+- Scelta di un gruppo dimostrativo e visualizzazione del suo stato.
+- Ricerca dei laboratori e filtri per disponibilità o preferiti.
+- Preferiti salvati nel browser.
+- Informazioni generali per l’accoglienza, da adattare alla scuola.
+- Check-in, mappa, challenge QR, feedback e pannello staff già presenti nella demo.
+
+Queste interazioni servono a esplorare l’esperienza. I dati restano nel browser corrente e non vengono sincronizzati con altri visitatori o dispositivi.
+
 ## Documento di progetto
 
 **Smart Open Day** è una proposta di supporto digitale all’Open Day scolastico. L’obiettivo è rendere più semplice seguire un programma con orari prestabiliti e gruppi accompagnati, offrendo a visitatori e organizzatori un punto di riferimento accessibile tramite QR code.
